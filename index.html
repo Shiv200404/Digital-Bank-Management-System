@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SY Digital BMS</title>
+
+<style>
+
+/* ================= GLOBAL ================= */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+}
+
+body{
+    background:#f5f5f7;
+    color:#111;
+}
+
+.hidden{
+    display:none;
+}
+
+/* ================= LOGIN PAGE ================= */
+
+.auth-page{
+    width:100%;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(to bottom,#ffffff,#eaf0f8);
+}
+
+.auth-box{
+    width:400px;
+    background:white;
+    padding:40px;
+    border-radius:30px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.08);
+}
+
+.auth-box h1{
+    text-align:center;
+    margin-bottom:30px;
+    font-size:34px;
+}
+
+.auth-box input{
+    width:100%;
+    padding:16px;
+    border:none;
+    border-radius:14px;
+    background:#f1f1f1;
+    margin-bottom:16px;
+    font-size:15px;
+}
+
+.auth-box button{
+    width:100%;
+    padding:16px;
+    border:none;
+    border-radius:14px;
+    background:#0071e3;
+    color:white;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.auth-box p{
+    margin-top:20px;
+    text-align:center;
+    color:#0071e3;
+    cursor:pointer;
+}
+
+/* ================= DASHBOARD ================= */
+
+#dashboard{
+    display:none;
+    min-height:100vh;
+    flex-direction:column;
+}
+
+header{
+    background:white;
+    padding:25px 7%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    box-shadow:0 2px 15px rgba(0,0,0,0.05);
+    position:sticky;
+    top:0;
+    z-index:100;
+}
+
+header h1{
+    font-size:32px;
+}
+
+nav{
+    background:#111;
+    padding:18px 7%;
+}
+
+nav ul{
+    display:flex;
+    gap:25px;
+    list-style:none;
+    flex-wrap:wrap;
+}
+
+nav li{
+    color:white;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+nav li:hover{
+    color:#2997ff;
+}
+
+.main{
+    padding:40px 7%;
+    flex:1;
+}
+
+/* ================= SECTION ================= */
+
+.section{
+    display:none;
+}
+
+.active{
+    display:block;
+}
+
+/* ================= CARDS ================= */
+
+.card{
+    background:white;
+    padding:35px;
+    border-radius:30px;
+    margin-bottom:30px;
+    box-shadow:0 10px 35px rgba(0,0,0,0.05);
+}
+
+.card h2{
+    margin-bottom:25px;
+    font-size:30px;
+}
+
+.card input,
+.card select{
+    width:100%;
+    padding:16px;
+    border:none;
+    border-radius:14px;
+    background:#f2f2f2;
+    margin-bottom:18px;
+    font-size:15px;
+}
+
+.card button{
+    padding:15px 25px;
+    border:none;
+    border-radius:14px;
+    background:#0071e3;
+    color:white;
+    cursor:pointer;
+    margin-top:10px;
+    margin-right:10px;
+}
+
+/* ================= SUMMARY ================= */
+
+.summary-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:25px;
+}
+
+.summary-box{
+    background:white;
+    padding:35px;
+    border-radius:28px;
+    box-shadow:0 5px 25px rgba(0,0,0,0.05);
+}
+
+.summary-box h2{
+    margin-bottom:15px;
+}
+
+/* ================= TRANSACTION ================= */
+
+.transaction{
+    padding:16px;
+    background:#f5f5f7;
+    border-radius:14px;
+    margin-top:12px;
+}
+
+/* ================= BANK CARD ================= */
+
+.bank-card{
+    width:360px;
+    height:220px;
+    border-radius:28px;
+    background:linear-gradient(135deg,#111,#2f2f2f);
+    color:white;
+    padding:30px;
+}
+
+.card-number{
+    margin-top:45px;
+    font-size:24px;
+    letter-spacing:3px;
+}
+
+.card-bottom{
+    margin-top:25px;
+    display:flex;
+    justify-content:space-between;
+}
+
+.card-bottom p{
+    font-size:12px;
+    color:#ccc;
+}
+
+.card-bottom h4{
+    margin-top:5px;
+}
+
+/* ================= FOOTER ================= */
+
+footer{
+    background:#111;
+    color:white;
+    text-align:center;
+    padding:20px;
+}
+
+/* ================= MOBILE ================= */
+
+@media(max-width:768px){
+
+    nav ul{
+        flex-direction:column;
+        gap:15px;
+    }
+
+    .auth-box{
+        width:90%;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- ================= LOGIN / REGISTER ================= -->
+
+<div class="auth-page" id="authPage">
+
+<div class="auth-box">
+
+<h1 id="authTitle">
+Register
+</h1>
+
+<input type="text"
+id="username"
+placeholder="Username">
+
+<input type="password"
+id="password"
+placeholder="Password">
+
+<input type="password"
+id="pin"
+placeholder="Transaction PIN">
+
+<button onclick="register()">
+Register
+</button>
+
+<p onclick="toggleAuth()">
+Already Registered? Login
+</p>
+
+</div>
+
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+
+<div id="dashboard">
+
+<header>
+
+<h1>SY Digital Bank Management System</h1>
+
+<h2 id="welcome"></h2>
+
+</header>
+
+<nav>
+
+<ul>
+
+<li onclick="showSection('home')">Home</li>
+
+<li onclick="showSection('transfer')">Fund Transfer</li>
+
+<li onclick="showSection('beneficiary')">Beneficiaries</li>
+
+<li onclick="showSection('history')">History</li>
+
+<li onclick="showSection('bill')">Bill Payment</li>
+
+<li onclick="showSection('upi')">UPI</li>
+
+<li onclick="showSection('fd')">Fixed Deposit</li>
+
+<li onclick="showSection('loan')">Loan</li>
+
+<li onclick="showSection('card')">Cards</li>
+
+<li onclick="showSection('profile')">Profile</li>
+
+<li onclick="showSection('security')">Security</li>
+
+<li onclick="logout()">Logout</li>
+
+</ul>
+
+</nav>
+
+<div class="main">
+
+<!-- ================= HOME ================= -->
+
+<section id="home" class="section active">
+
+<div class="summary-grid">
+
+<div class="summary-box">
+
+<h2 id="balanceDisplay">
+₹0
+</h2>
+
+<p>Available Balance</p>
+
+</div>
+
+<div class="summary-box">
+
+<h2 id="maskedAccount">
+XXXXXX4521
+</h2>
+
+<button onclick="toggleAccountNumber()">
+Show / Hide
+</button>
+
+<p style="margin-top:15px;">
+Account Number
+</p>
+
+</div>
+
+<div class="summary-box">
+
+<h2>ACTIVE</h2>
+
+<p>Account Status</p>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- ================= FUND TRANSFER ================= -->
+
+<section id="transfer" class="section">
+
+<div class="card">
+
+<h2>Fund Transfer</h2>
+
+<select id="transferType">
+
+<option>NEFT</option>
+<option>RTGS</option>
+<option>IMPS</option>
+<option>Own Account</option>
+
+</select>
+
+<input type="text"
+id="receiver"
+placeholder="Beneficiary Name">
+
+<input type="number"
+id="transferAmount"
+placeholder="Enter Amount">
+
+<input type="password"
+id="transferPin"
+placeholder="Enter PIN">
+
+<button onclick="transferMoney()">
+Transfer Money
+</button>
+
+</div>
+
+</section>
+
+<!-- ================= BENEFICIARY ================= -->
+
+<section id="beneficiary" class="section">
+
+<div class="card">
+
+<h2>Beneficiary Management</h2>
+
+<input type="text"
+id="beneficiaryName"
+placeholder="Beneficiary Name">
+
+<input type="text"
+id="beneficiaryAccount"
+placeholder="Account Number">
+
+<input type="text"
+id="beneficiaryIfsc"
+placeholder="IFSC Code">
+
+<button onclick="addBeneficiary()">
+Add Beneficiary
+</button>
+
+<div id="beneficiaryList"></div>
+
+</div>
+
+</section>
+
+<!-- ================= HISTORY ================= -->
+
+<section id="history" class="section">
+
+<div class="card">
+
+<h2>Transaction History</h2>
+
+<div id="transactionList"></div>
+
+</div>
+
+</section>
+
+<!-- ================= BILL PAYMENT ================= -->
+
+<section id="bill" class="section">
+
+<div class="card">
+
+<h2>Bill Payments</h2>
+
+<select id="billType">
+
+<option>Electricity Bill</option>
+<option>Water Bill</option>
+<option>Mobile Recharge</option>
+<option>DTH Recharge</option>
+<option>Internet Bill</option>
+
+</select>
+
+<input type="text"
+id="billCustomerId"
+placeholder="Customer ID / Bill Number">
+
+<input type="number"
+id="billAmount"
+placeholder="Enter Amount">
+
+<input type="password"
+id="billPin"
+placeholder="Enter PIN">
+
+<button onclick="payBill()">
+Pay Bill
+</button>
+
+</div>
+
+</section>
+
+<!-- ================= UPI ================= -->
+
+<section id="upi" class="section">
+
+<div class="card">
+
+<h2>UPI / QR Payment</h2>
+
+<input type="text"
+id="upiId"
+placeholder="UPI ID">
+
+<input type="number"
+id="upiAmount"
+placeholder="Enter Amount">
+
+<input type="file"
+id="qrUpload"
+accept="image/*">
+
+<br><br>
+
+<button onclick="generateQR()">
+Generate Receive QR
+</button>
+
+<div id="generatedQR" style="margin-top:20px;"></div>
+
+<br>
+
+<input type="password"
+id="upiPin"
+placeholder="Enter PIN">
+
+<button onclick="upiPayment()">
+Send Payment
+</button>
+
+</div>
+
+</section>
+
+<!-- ================= FD ================= -->
+
+<section id="fd" class="section">
+
+<div class="card">
+
+<h2>Fixed Deposit</h2>
+
+<input type="number"
+id="fdAmount"
+placeholder="FD Amount">
+
+<select id="fdYears">
+
+<option value="1">1 Year</option>
+<option value="3">3 Years</option>
+<option value="5">5 Years</option>
+
+</select>
+
+<button onclick="createFD()">
+Create FD
+</button>
+
+<h3 id="fdResult" style="margin-top:20px;"></h3>
+
+</div>
+
+</section>
+
+<!-- ================= LOAN ================= -->
+
+<section id="loan" class="section">
+
+<div class="card">
+
+<h2>Loan Services</h2>
+
+<input type="number"
+id="loanAmount"
+placeholder="Loan Amount">
+
+<select id="loanType">
+
+<option>Home Loan</option>
+<option>Car Loan</option>
+<option>Education Loan</option>
+<option>Business Loan</option>
+
+</select>
+
+<input type="number"
+id="salary"
+placeholder="Monthly Salary">
+
+<input type="number"
+id="creditScore"
+placeholder="Credit Score">
+
+<input type="number"
+id="existingLoan"
+placeholder="Existing Loan Amount">
+
+<button onclick="checkLoanEligibility()">
+Check Eligibility
+</button>
+
+<button onclick="applyLoan()">
+Apply Loan
+</button>
+
+<h3 id="loanResult" style="margin-top:20px;"></h3>
+
+</div>
+
+</section>
+
+<!-- ================= CARD ================= -->
+
+<section id="card" class="section">
+
+<div class="card">
+
+<h2>Card Management</h2>
+
+<div class="bank-card">
+
+<h3>SY DIGITAL BMS</h3>
+
+<div class="card-number">
+4578 XXXX XXXX 4521
+</div>
+
+<div class="card-bottom">
+
+<div>
+
+<p>Card Holder</p>
+
+<h4 id="cardUserName">
+User
+</h4>
+
+</div>
+
+<div>
+
+<p>Valid Thru</p>
+
+<h4>12/30</h4>
+
+</div>
+
+</div>
+
+</div>
+
+<br>
+
+<button onclick="toggleCard()">
+Block / Unblock Card
+</button>
+
+<button onclick="generateVirtualCard()">
+Generate Virtual Card
+</button>
+
+<button onclick="setLimit()">
+Set ATM Limit
+</button>
+
+<h3 id="cardStatus" style="margin-top:20px;">
+Card Status : Active
+</h3>
+
+</div>
+
+</section>
+
+<!-- ================= PROFILE ================= -->
+
+<section id="profile" class="section">
+
+<div class="card">
+
+<h2>Profile Information</h2>
+
+<div class="transaction">
+
+<b>Name :</b>
+<span id="profileName"></span>
+
+</div>
+
+<div class="transaction">
+
+<b>Account Number :</b>
+<span id="profileAccount"></span>
+
+</div>
+
+<div class="transaction">
+
+<b>IFSC Code :</b>
+<span id="profileIfsc"></span>
+
+</div>
+
+<div class="transaction">
+
+<b>Branch :</b>
+SY Digital BMS Branch
+
+</div>
+
+</div>
+
+</section>
+
+<!-- ================= SECURITY ================= -->
+
+<section id="security" class="section">
+
+<div class="card">
+
+<h2>Profile & Security</h2>
+
+<input type="password"
+id="oldPassword"
+placeholder="Old Password">
+
+<input type="password"
+id="newPassword"
+placeholder="New Password">
+
+<button onclick="changePassword()">
+Change Password
+</button>
+
+<br><br>
+
+<input type="password"
+id="newPin"
+placeholder="New PIN">
+
+<button onclick="changePin()">
+Change PIN
+</button>
+
+</div>
+
+</section>
+
+</div>
+
+<footer>
+
+© 2026 SY Digital BMS | Designed By Shiv Yadav
+
+</footer>
+
+</div>
+
+<script>
+
+/* ================= DATABASE ================= */
+
+let users =
+JSON.parse(localStorage.getItem("users")) || [];
+
+let currentUser = null;
+
+let loginMode = false;
+
+/* ================= AUTH ================= */
+
+function toggleAuth(){
+
+    loginMode = !loginMode;
+
+    document.getElementById("authTitle")
+    .innerHTML =
+    loginMode ? "Login" : "Register";
+
+    document.querySelector(".auth-box button")
+    .innerHTML =
+    loginMode ? "Login" : "Register";
+
+}
+
+function register(){
+
+    let username =
+    document.getElementById("username").value;
+
+    let password =
+    document.getElementById("password").value;
+
+    let pin =
+    document.getElementById("pin").value;
+
+    if(loginMode){
+
+        let found =
+        users.find(
+            u =>
+            u.username === username &&
+            u.password === password
+        );
+
+        if(!found){
+
+            return alert("Invalid Credentials");
+
+        }
+
+        currentUser = found;
+
+    }
+    else{
+
+        let user = {
+
+            username,
+            password,
+            pin,
+
+            balance:50000,
+
+            accountNumber:
+            Math.floor(
+                100000000000 +
+                Math.random()*900000000000
+            ),
+
+            ifsc:"AUDB0004521",
+
+            transactions:[],
+
+            beneficiaries:[]
+        };
+
+        users.push(user);
+
+        localStorage.setItem(
+            "users",
+            JSON.stringify(users)
+        );
+
+        currentUser = user;
+
+    }
+
+    openDashboard();
+
+}
+
+/* ================= DASHBOARD ================= */
+
+function openDashboard(){
+
+    document.getElementById("authPage")
+    .style.display = "none";
+
+    document.getElementById("dashboard")
+    .style.display = "flex";
+
+    document.getElementById("welcome")
+    .innerHTML =
+    `Welcome, ${currentUser.username}`;
+
+    updateUI();
+
+}
+
+/* ================= UI ================= */
+
+function showSection(id){
+
+    document
+    .querySelectorAll(".section")
+    .forEach(
+        s => s.classList.remove("active")
+    );
+
+    document
+    .getElementById(id)
+    .classList.add("active");
+
+}
+
+function updateUI(){
+
+    document.getElementById(
+        "balanceDisplay"
+    ).innerHTML =
+    `₹${currentUser.balance}`;
+
+    document.getElementById(
+        "profileName"
+    ).innerHTML =
+    currentUser.username;
+
+    document.getElementById(
+        "profileAccount"
+    ).innerHTML =
+    currentUser.accountNumber;
+
+    document.getElementById(
+        "profileIfsc"
+    ).innerHTML =
+    currentUser.ifsc;
+
+    document.getElementById(
+        "cardUserName"
+    ).innerHTML =
+    currentUser.username;
+
+    renderTransactions();
+
+    renderBeneficiaries();
+
+    localStorage.setItem(
+        "users",
+        JSON.stringify(users)
+    );
+
+}
+
+/* ================= ACCOUNT TOGGLE ================= */
+
+let accountVisible = false;
+
+function toggleAccountNumber(){
+
+    accountVisible = !accountVisible;
+
+    document.getElementById(
+        "maskedAccount"
+    ).innerHTML =
+
+    accountVisible
+
+    ?
+
+    currentUser.accountNumber
+
+    :
+
+    "XXXXXX4521";
+
+}
+
+/* ================= TRANSFER ================= */
+
+function transferMoney(){
+
+    let amount =
+    Number(
+        document.getElementById(
+            "transferAmount"
+        ).value
+    );
+
+    let receiver =
+    document.getElementById(
+        "receiver"
+    ).value;
+
+    let pin =
+    document.getElementById(
+        "transferPin"
+    ).value;
+
+    let type =
+    document.getElementById(
+        "transferType"
+    ).value;
+
+    if(pin !== currentUser.pin){
+
+        return alert("Incorrect PIN");
+
+    }
+
+    if(amount > currentUser.balance){
+
+        return alert("Insufficient Balance");
+
+    }
+
+    currentUser.balance -= amount;
+
+    currentUser.transactions.unshift(
+        `${type} Transfer of ₹${amount}
+        to ${receiver}`
+    );
+
+    updateUI();
+
+    alert("Transfer Successful");
+
+}
+
+/* ================= BENEFICIARY ================= */
+
+function addBeneficiary(){
+
+    let name =
+    document.getElementById(
+        "beneficiaryName"
+    ).value;
+
+    let account =
+    document.getElementById(
+        "beneficiaryAccount"
+    ).value;
+
+    let ifsc =
+    document.getElementById(
+        "beneficiaryIfsc"
+    ).value;
+
+    currentUser.beneficiaries.push({
+
+        name,
+        account,
+        ifsc
+
+    });
+
+    updateUI();
+
+    alert("Beneficiary Added");
+
+}
+
+function renderBeneficiaries(){
+
+    let list =
+    document.getElementById(
+        "beneficiaryList"
+    );
+
+    list.innerHTML = "";
+
+    currentUser.beneficiaries.forEach(b => {
+
+        list.innerHTML += `
+
+        <div class="transaction">
+
+        ${b.name} |
+        ${b.account} |
+        ${b.ifsc}
+
+        </div>
+
+        `;
+
+    });
+
+}
+
+/* ================= HISTORY ================= */
+
+function renderTransactions(){
+
+    let list =
+    document.getElementById(
+        "transactionList"
+    );
+
+    list.innerHTML = "";
+
+    currentUser.transactions.forEach(t => {
+
+        list.innerHTML += `
+
+        <div class="transaction">
+
+        ${t}
+
+        </div>
+
+        `;
+
+    });
+
+}
+
+/* ================= BILL PAYMENT ================= */
+
+function payBill(){
+
+    let type =
+    document.getElementById(
+        "billType"
+    ).value;
+
+    let customerId =
+    document.getElementById(
+        "billCustomerId"
+    ).value;
+
+    let amount =
+    Number(
+        document.getElementById(
+            "billAmount"
+        ).value
+    );
+
+    let pin =
+    document.getElementById(
+        "billPin"
+    ).value;
+
+    if(pin !== currentUser.pin){
+
+        return alert("Incorrect PIN");
+
+    }
+
+    currentUser.balance -= amount;
+
+    currentUser.transactions.unshift(
+
+        `${type} Paid ₹${amount}
+        | Bill ID : ${customerId}`
+
+    );
+
+    updateUI();
+
+    alert("Bill Payment Successful");
+
+}
+
+/* ================= QR ================= */
+
+function generateQR(){
+
+    document.getElementById(
+        "generatedQR"
+    ).innerHTML =
+
+    `
+
+    <img
+    src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${currentUser.username}"
+    width="180">
+
+    <p style="margin-top:10px;">
+    Scan To Pay ${currentUser.username}
+    </p>
+
+    `;
+
+}
+
+/* ================= UPI ================= */
+
+function upiPayment(){
+
+    let upi =
+    document.getElementById(
+        "upiId"
+    ).value;
+
+    let amount =
+    Number(
+        document.getElementById(
+            "upiAmount"
+        ).value
+    );
+
+    let pin =
+    document.getElementById(
+        "upiPin"
+    ).value;
+
+    if(pin !== currentUser.pin){
+
+        return alert("Incorrect PIN");
+
+    }
+
+    currentUser.balance -= amount;
+
+    currentUser.transactions.unshift(
+
+        `UPI Payment ₹${amount}
+        to ${upi}`
+
+    );
+
+    updateUI();
+
+    alert("UPI Payment Successful");
+
+}
+
+/* ================= FD ================= */
+
+function createFD(){
+
+    let amount =
+    Number(
+        document.getElementById(
+            "fdAmount"
+        ).value
+    );
+
+    let years =
+    Number(
+        document.getElementById(
+            "fdYears"
+        ).value
+    );
+
+    let maturity =
+    amount +
+    (amount * 0.07 * years);
+
+    currentUser.transactions.unshift(
+        `FD Created ₹${amount}`
+    );
+
+    document.getElementById(
+        "fdResult"
+    ).innerHTML =
+
+    `Maturity Amount :
+    ₹${maturity.toFixed(2)}`;
+
+    updateUI();
+
+}
+
+/* ================= LOAN ================= */
+
+function checkLoanEligibility(){
+
+    let salary =
+    Number(
+        document.getElementById(
+            "salary"
+        ).value
+    );
+
+    let credit =
+    Number(
+        document.getElementById(
+            "creditScore"
+        ).value
+    );
+
+    let existing =
+    Number(
+        document.getElementById(
+            "existingLoan"
+        ).value
+    );
+
+    if(
+
+        salary >= 30000 &&
+
+        credit >= 650 &&
+
+        existing < 500000
+
+    ){
+
+        document.getElementById(
+            "loanResult"
+        ).innerHTML =
+
+        "Eligible For Loan";
+
+    }
+    else{
+
+        document.getElementById(
+            "loanResult"
+        ).innerHTML =
+
+        "Not Eligible";
+
+    }
+
+}
+
+function applyLoan(){
+
+    currentUser.transactions.unshift(
+        "Loan Application Submitted"
+    );
+
+    updateUI();
+
+    alert("Loan Application Submitted");
+
+}
+
+/* ================= CARD ================= */
+
+let blocked = false;
+
+function toggleCard(){
+
+    blocked = !blocked;
+
+    document.getElementById(
+        "cardStatus"
+    ).innerHTML =
+
+    `Card Status :
+    ${blocked ? "Blocked" : "Active"}`;
+
+}
+
+function generateVirtualCard(){
+
+    alert(
+        "Virtual Card Generated\n\n4587 2211 9876 1234"
+    );
+
+}
+
+function setLimit(){
+
+    let limit =
+    prompt("Enter ATM Limit");
+
+    alert(
+        `ATM Limit Set : ₹${limit}`
+    );
+
+}
+
+/* ================= SECURITY ================= */
+
+function changePassword(){
+
+    let oldPass =
+    document.getElementById(
+        "oldPassword"
+    ).value;
+
+    let newPass =
+    document.getElementById(
+        "newPassword"
+    ).value;
+
+    if(oldPass !== currentUser.password){
+
+        return alert(
+            "Incorrect Old Password"
+        );
+
+    }
+
+    currentUser.password = newPass;
+
+    updateUI();
+
+    alert("Password Changed");
+
+}
+
+function changePin(){
+
+    let newPin =
+    document.getElementById(
+        "newPin"
+    ).value;
+
+    currentUser.pin = newPin;
+
+    updateUI();
+
+    alert("PIN Updated");
+
+}
+
+/* ================= LOGOUT ================= */
+
+function logout(){
+
+    location.reload();
+
+}
+
+</script>
+
+</body>
+
+</html>
