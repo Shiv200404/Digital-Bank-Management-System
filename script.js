@@ -1,334 +1,452 @@
-// USERS STORAGE
+/* ================= SHARED UTILITIES ================= */
 
-let users = JSON.parse(localStorage.getItem("users")) || [];
-
-let currentUser = null;
-
-
-// TOGGLE LOGIN/REGISTER
-
-function showLogin(){
-
-  document.getElementById("loginBox").classList.remove("hidden");
-
-  document.getElementById("registerBox").classList.add("hidden");
-
+function $(id){
+    return document.getElementById(id);
 }
 
-function showRegister(){
-
-  document.getElementById("registerBox").classList.remove("hidden");
-
-  document.getElementById("loginBox").classList.add("hidden");
-
+function getVal(id){
+    return $(id).value;
 }
 
-
-// REGISTER USER
-
-function registerUser(){
-
-  let username =
-  document.getElementById("registerUsername").value;
-
-  let password =
-  document.getElementById("registerPassword").value;
-
-  let pin =
-  document.getElementById("registerPin").value;
-
-  if(pin.length !== 4){
-
-    return alert("PIN must be 4 digits");
-
-  }
-
-  let user = {
-
-    username: username,
-    password: password,
-    pin: pin,
-    balance: 50000,
-    transactions: [],
-    accountNumber:
-    "NB" + Math.floor(Math.random()*1000000)
-
-  };
-
-  users.push(user);
-
-  localStorage.setItem("users", JSON.stringify(users));
-
-  alert("Registration Successful");
-
-  showLogin();
-
+function getNumVal(id){
+    return Number($(id).value);
 }
 
-
-// LOGIN USER
-
-function loginUser(){
-
-  let username =
-  document.getElementById("loginUsername").value;
-
-  let password =
-  document.getElementById("loginPassword").value;
-
-  let foundUser = users.find(user =>
-
-    user.username === username &&
-    user.password === password
-
-  );
-
-  if(foundUser){
-
-    currentUser = foundUser;
-
-    sessionStorage.setItem("loggedInUser", username);
-
-    document.querySelector(".auth-container")
-    .classList.add("hidden");
-
-    document.getElementById("dashboard")
-    .classList.remove("hidden");
-
-    loadDashboard();
-
-  }
-  else{
-
-    alert("Invalid Credentials");
-
-  }
-
+function setText(id, html){
+    $(id).innerHTML = html;
 }
-
-
-// LOAD DASHBOARD
-
-function loadDashboard(){
-
-  document.getElementById("welcomeText")
-  .innerHTML =
-  `Welcome, ${currentUser.username}`;
-
-  document.getElementById("profileName")
-  .innerHTML =
-  currentUser.username;
-
-  document.getElementById("accountNumber")
-  .innerHTML =
-  currentUser.accountNumber;
-
-  updateUI();
-
-}
-
-
-// UPDATE UI
-
-function updateUI(){
-
-  document.getElementById("homeBalance")
-  .innerHTML =
-  `₹${currentUser.balance}`;
-
-  document.getElementById("totalTransactions")
-  .innerHTML =
-  currentUser.transactions.length;
-
-  let list =
-  document.getElementById("historyList");
-
-  list.innerHTML = "";
-
-  currentUser.transactions.forEach(item => {
-
-    let li =
-    document.createElement("li");
-
-    li.innerHTML = item;
-
-    list.appendChild(li);
-
-  });
-
-  saveUsers();
-
-}
-
-
-// SAVE USERS
 
 function saveUsers(){
-
-  localStorage.setItem("users", JSON.stringify(users));
-
+    localStorage.setItem("users", JSON.stringify(users));
 }
 
-
-// VERIFY PIN
-
-function verifyPin(inputPin){
-
-  return currentUser.pin === inputPin;
-
+function verifyPin(pin){
+    if(pin !== currentUser.pin){
+        alert("Incorrect PIN");
+        return false;
+    }
+    return true;
 }
 
+function checkBalance(amount){
+    if(amount > currentUser.balance){
+        alert("Insufficient Balance");
+        return false;
+    }
+    return true;
+}
 
-// VIEW BALANCE
+function processPayment(amount, description, successMsg){
+    if(!checkBalance(amount)){
+        return false;
+    }
 
-function viewBalance(){
+    currentUser.balance -= amount;
 
-  let pin =
-  document.getElementById("balancePin").value;
+    currentUser.transactions.unshift(description);
 
-  if(verifyPin(pin)){
+    updateUI();
 
-    document.getElementById("balanceResult")
+    alert(successMsg);
+
+    return true;
+}
+
+function renderList(containerId, items, templateFn){
+    var container = $(containerId);
+
+    container.innerHTML = "";
+
+    items.forEach(function(item){
+        container.innerHTML += '<div class="transaction">' + templateFn(item) + '</div>';
+    });
+}
+
+/* ================= DATABASE ================= */
+
+var users =
+JSON.parse(localStorage.getItem("users")) || [];
+
+var currentUser = null;
+
+var loginMode = false;
+
+/* ================= AUTH ================= */
+
+function toggleAuth(){
+
+    loginMode = !loginMode;
+
+    setText("authTitle",
+    loginMode ? "Login" : "Register");
+
+    document.querySelector(".auth-box button")
     .innerHTML =
-    `₹${currentUser.balance}`;
-
-  }
-  else{
-
-    alert("Incorrect PIN");
-
-  }
+    loginMode ? "Login" : "Register";
 
 }
 
+function register(){
 
-// DEPOSIT
+    var username = getVal("username");
+    var password = getVal("password");
+    var pin = getVal("pin");
 
-function depositMoney(){
+    if(loginMode){
 
-  let amount =
-  Number(document.getElementById("depositAmount").value);
+        var found =
+        users.find(function(u){
+            return u.username === username &&
+            u.password === password;
+        });
 
-  let pin =
-  document.getElementById("depositPin").value;
+        if(!found){
+            return alert("Invalid Credentials");
+        }
 
-  if(!verifyPin(pin)){
+        currentUser = found;
 
-    return alert("Incorrect PIN");
+    }
+    else{
 
-  }
+        var user = {
 
-  currentUser.balance += amount;
+            username: username,
+            password: password,
+            pin: pin,
 
-  currentUser.transactions.push(
-    `Deposited ₹${amount} on ${new Date().toLocaleString()}`
-  );
+            balance:50000,
 
-  updateUI();
+            accountNumber:
+            Math.floor(
+                100000000000 +
+                Math.random()*900000000000
+            ),
 
-  alert("Money Deposited");
+            ifsc:"AUDB0004521",
 
-}
+            transactions:[],
 
+            beneficiaries:[]
+        };
 
-// WITHDRAW
+        users.push(user);
 
-function withdrawMoney(){
+        saveUsers();
 
-  let amount =
-  Number(document.getElementById("withdrawAmount").value);
+        currentUser = user;
 
-  let pin =
-  document.getElementById("withdrawPin").value;
+    }
 
-  if(!verifyPin(pin)){
-
-    return alert("Incorrect PIN");
-
-  }
-
-  if(amount > currentUser.balance){
-
-    return alert("Insufficient Balance");
-
-  }
-
-  currentUser.balance -= amount;
-
-  currentUser.transactions.push(
-    `Withdrawn ₹${amount} on ${new Date().toLocaleString()}`
-  );
-
-  updateUI();
-
-  alert("Withdrawal Successful");
+    openDashboard();
 
 }
 
+/* ================= DASHBOARD ================= */
 
-// TRANSFER
+function openDashboard(){
 
-function transferMoney(){
+    $("authPage").style.display = "none";
 
-  let receiver =
-  document.getElementById("receiverName").value;
+    $("dashboard").style.display = "flex";
 
-  let amount =
-  Number(document.getElementById("transferAmount").value);
+    setText("welcome",
+    "Welcome, " + currentUser.username);
 
-  let pin =
-  document.getElementById("transferPin").value;
-
-  if(!verifyPin(pin)){
-
-    return alert("Incorrect PIN");
-
-  }
-
-  if(amount > currentUser.balance){
-
-    return alert("Insufficient Balance");
-
-  }
-
-  currentUser.balance -= amount;
-
-  currentUser.transactions.push(
-    `Transferred ₹${amount} to ${receiver} on ${new Date().toLocaleString()}`
-  );
-
-  updateUI();
-
-  alert("Transfer Successful");
+    updateUI();
 
 }
 
-
-// SECTION SWITCH
+/* ================= UI ================= */
 
 function showSection(id){
 
-  let sections =
-  document.querySelectorAll(".section");
+    document
+    .querySelectorAll(".section")
+    .forEach(function(s){
+        s.classList.remove("active");
+    });
 
-  sections.forEach(section => {
-
-    section.classList.remove("active");
-
-  });
-
-  document.getElementById(id)
-  .classList.add("active");
+    $(id).classList.add("active");
 
 }
 
+function updateUI(){
 
-// LOGOUT
+    setText("balanceDisplay",
+    "\u20B9" + currentUser.balance);
+
+    setText("profileName",
+    currentUser.username);
+
+    setText("profileAccount",
+    currentUser.accountNumber);
+
+    setText("profileIfsc",
+    currentUser.ifsc);
+
+    setText("cardUserName",
+    currentUser.username);
+
+    renderTransactions();
+
+    renderBeneficiaries();
+
+    saveUsers();
+
+}
+
+/* ================= ACCOUNT TOGGLE ================= */
+
+var accountVisible = false;
+
+function toggleAccountNumber(){
+
+    accountVisible = !accountVisible;
+
+    setText("maskedAccount",
+    accountVisible
+    ? currentUser.accountNumber
+    : "XXXXXX4521");
+
+}
+
+/* ================= TRANSFER ================= */
+
+function transferMoney(){
+
+    var amount = getNumVal("transferAmount");
+    var receiver = getVal("receiver");
+    var pin = getVal("transferPin");
+    var type = getVal("transferType");
+
+    if(!verifyPin(pin)){
+        return;
+    }
+
+    processPayment(
+        amount,
+        type + " Transfer of \u20B9" + amount + " to " + receiver,
+        "Transfer Successful"
+    );
+
+}
+
+/* ================= BENEFICIARY ================= */
+
+function addBeneficiary(){
+
+    var name = getVal("beneficiaryName");
+    var account = getVal("beneficiaryAccount");
+    var ifsc = getVal("beneficiaryIfsc");
+
+    currentUser.beneficiaries.push({
+        name: name,
+        account: account,
+        ifsc: ifsc
+    });
+
+    updateUI();
+
+    alert("Beneficiary Added");
+
+}
+
+function renderBeneficiaries(){
+
+    renderList("beneficiaryList",
+    currentUser.beneficiaries,
+    function(b){
+        return b.name + " | " + b.account + " | " + b.ifsc;
+    });
+
+}
+
+/* ================= HISTORY ================= */
+
+function renderTransactions(){
+
+    renderList("transactionList",
+    currentUser.transactions,
+    function(t){
+        return t;
+    });
+
+}
+
+/* ================= BILL PAYMENT ================= */
+
+function payBill(){
+
+    var type = getVal("billType");
+    var customerId = getVal("billCustomerId");
+    var amount = getNumVal("billAmount");
+    var pin = getVal("billPin");
+
+    if(!verifyPin(pin)){
+        return;
+    }
+
+    processPayment(
+        amount,
+        type + " Paid \u20B9" + amount + " | Bill ID : " + customerId,
+        "Bill Payment Successful"
+    );
+
+}
+
+/* ================= QR ================= */
+
+function generateQR(){
+
+    setText("generatedQR",
+    '<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' +
+    currentUser.username +
+    '" width="180">' +
+    '<p style="margin-top:10px;">Scan To Pay ' +
+    currentUser.username +
+    '</p>');
+
+}
+
+/* ================= UPI ================= */
+
+function upiPayment(){
+
+    var upi = getVal("upiId");
+    var amount = getNumVal("upiAmount");
+    var pin = getVal("upiPin");
+
+    if(!verifyPin(pin)){
+        return;
+    }
+
+    processPayment(
+        amount,
+        "UPI Payment \u20B9" + amount + " to " + upi,
+        "UPI Payment Successful"
+    );
+
+}
+
+/* ================= FD ================= */
+
+function createFD(){
+
+    var amount = getNumVal("fdAmount");
+    var years = getNumVal("fdYears");
+
+    var maturity =
+    amount + (amount * 0.07 * years);
+
+    currentUser.transactions.unshift(
+        "FD Created \u20B9" + amount
+    );
+
+    setText("fdResult",
+    "Maturity Amount : \u20B9" + maturity.toFixed(2));
+
+    updateUI();
+
+}
+
+/* ================= LOAN ================= */
+
+function checkLoanEligibility(){
+
+    var salary = getNumVal("salary");
+    var credit = getNumVal("creditScore");
+    var existing = getNumVal("existingLoan");
+
+    if(
+        salary >= 30000 &&
+        credit >= 650 &&
+        existing < 500000
+    ){
+        setText("loanResult", "Eligible For Loan");
+    }
+    else{
+        setText("loanResult", "Not Eligible");
+    }
+
+}
+
+function applyLoan(){
+
+    currentUser.transactions.unshift(
+        "Loan Application Submitted"
+    );
+
+    updateUI();
+
+    alert("Loan Application Submitted");
+
+}
+
+/* ================= CARD ================= */
+
+var blocked = false;
+
+function toggleCard(){
+
+    blocked = !blocked;
+
+    setText("cardStatus",
+    "Card Status : " + (blocked ? "Blocked" : "Active"));
+
+}
+
+function generateVirtualCard(){
+
+    alert(
+        "Virtual Card Generated\n\n4587 2211 9876 1234"
+    );
+
+}
+
+function setLimit(){
+
+    var limit = prompt("Enter ATM Limit");
+
+    alert("ATM Limit Set : \u20B9" + limit);
+
+}
+
+/* ================= SECURITY ================= */
+
+function changePassword(){
+
+    var oldPass = getVal("oldPassword");
+    var newPass = getVal("newPassword");
+
+    if(oldPass !== currentUser.password){
+        return alert("Incorrect Old Password");
+    }
+
+    currentUser.password = newPass;
+
+    updateUI();
+
+    alert("Password Changed");
+
+}
+
+function changePin(){
+
+    var newPin = getVal("newPin");
+
+    currentUser.pin = newPin;
+
+    updateUI();
+
+    alert("PIN Updated");
+
+}
+
+/* ================= LOGOUT ================= */
 
 function logout(){
 
-  sessionStorage.clear();
-
-  location.reload();
+    location.reload();
 
 }
