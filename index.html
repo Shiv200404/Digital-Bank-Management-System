@@ -756,6 +756,10 @@ Change Password
 <br><br>
 
 <input type="password"
+id="oldPin"
+placeholder="Current PIN">
+
+<input type="password"
 id="newPin"
 placeholder="New PIN">
 
@@ -779,6 +783,46 @@ Change PIN
 
 <script>
 
+/* ================= SECURITY HELPERS ================= */
+
+function escapeHTML(str){
+    var div = document.createElement("div");
+    div.appendChild(document.createTextNode(str));
+    return div.innerHTML;
+}
+
+function setTextSafe(id, text){
+    document.getElementById(id).textContent = text;
+}
+
+async function hashValue(value){
+    var encoded = new TextEncoder().encode(value);
+    var buffer = await crypto.subtle.digest("SHA-256", encoded);
+    var arr = Array.from(new Uint8Array(buffer));
+    return arr.map(function(b){ return b.toString(16).padStart(2, "0"); }).join("");
+}
+
+function validateAmount(amount){
+    if(isNaN(amount) || amount <= 0){
+        alert("Please enter a valid positive amount");
+        return false;
+    }
+    if(amount > 10000000){
+        alert("Amount exceeds maximum transaction limit");
+        return false;
+    }
+    return true;
+}
+
+function requireAuth(){
+    if(!currentUser){
+        alert("Please log in first");
+        location.reload();
+        return false;
+    }
+    return true;
+}
+
 /* ================= DATABASE ================= */
 
 let users =
@@ -794,40 +838,54 @@ function toggleAuth(){
 
     loginMode = !loginMode;
 
-    document.getElementById("authTitle")
-    .innerHTML =
-    loginMode ? "Login" : "Register";
+    setTextSafe("authTitle",
+    loginMode ? "Login" : "Register");
 
     document.querySelector(".auth-box button")
-    .innerHTML =
+    .textContent =
     loginMode ? "Login" : "Register";
 
 }
 
-function register(){
+async function register(){
 
-    let username =
-    document.getElementById("username").value;
+    var username =
+    document.getElementById("username").value.trim();
 
-    let password =
+    var password =
     document.getElementById("password").value;
 
-    let pin =
+    var pin =
     document.getElementById("pin").value;
+
+    if(!username || username.length < 3){
+        return alert("Username must be at least 3 characters");
+    }
+
+    if(!password || password.length < 6){
+        return alert("Password must be at least 6 characters");
+    }
+
+    if(!/^\d{4}$/.test(pin)){
+        return alert("PIN must be exactly 4 digits");
+    }
+
+    var hashedPassword = await hashValue(password);
+    var hashedPin = await hashValue(pin);
 
     if(loginMode){
 
-        let found =
-        users.find(
-            u =>
-            u.username === username &&
-            u.password === password
-        );
+        var found = null;
+        for(var i = 0; i < users.length; i++){
+            if(users[i].username === username &&
+               users[i].password === hashedPassword){
+                found = users[i];
+                break;
+            }
+        }
 
         if(!found){
-
             return alert("Invalid Credentials");
-
         }
 
         currentUser = found;
@@ -835,19 +893,33 @@ function register(){
     }
     else{
 
-        let user = {
+        var duplicate = users.find(function(u){
+            return u.username === username;
+        });
 
-            username,
-            password,
-            pin,
+        if(duplicate){
+            return alert("Username already taken");
+        }
+
+        var accountNumber;
+        do {
+            accountNumber = Math.floor(
+                100000000000 +
+                Math.random()*900000000000
+            );
+        } while(users.some(function(u){
+            return u.accountNumber === accountNumber;
+        }));
+
+        var user = {
+
+            username: username,
+            password: hashedPassword,
+            pin: hashedPin,
 
             balance:50000,
 
-            accountNumber:
-            Math.floor(
-                100000000000 +
-                Math.random()*900000000000
-            ),
+            accountNumber: accountNumber,
 
             ifsc:"AUDB0004521",
 
@@ -881,9 +953,8 @@ function openDashboard(){
     document.getElementById("dashboard")
     .style.display = "flex";
 
-    document.getElementById("welcome")
-    .innerHTML =
-    `Welcome, ${currentUser.username}`;
+    setTextSafe("welcome",
+    "Welcome, " + currentUser.username);
 
     updateUI();
 
@@ -893,44 +964,41 @@ function openDashboard(){
 
 function showSection(id){
 
+    if(!requireAuth()) return;
+
+    var allowed = ["home","transfer","beneficiary",
+        "history","bill","upi","fd","loan",
+        "card","profile","security"];
+
+    if(allowed.indexOf(id) === -1) return;
+
     document
     .querySelectorAll(".section")
     .forEach(
-        s => s.classList.remove("active")
+        function(s){ s.classList.remove("active"); }
     );
 
-    document
-    .getElementById(id)
-    .classList.add("active");
+    var el = document.getElementById(id);
+    if(el) el.classList.add("active");
 
 }
 
 function updateUI(){
 
-    document.getElementById(
-        "balanceDisplay"
-    ).innerHTML =
-    `₹${currentUser.balance}`;
+    setTextSafe("balanceDisplay",
+    "\u20B9" + currentUser.balance);
 
-    document.getElementById(
-        "profileName"
-    ).innerHTML =
-    currentUser.username;
+    setTextSafe("profileName",
+    currentUser.username);
 
-    document.getElementById(
-        "profileAccount"
-    ).innerHTML =
-    currentUser.accountNumber;
+    setTextSafe("profileAccount",
+    String(currentUser.accountNumber));
 
-    document.getElementById(
-        "profileIfsc"
-    ).innerHTML =
-    currentUser.ifsc;
+    setTextSafe("profileIfsc",
+    currentUser.ifsc);
 
-    document.getElementById(
-        "cardUserName"
-    ).innerHTML =
-    currentUser.username;
+    setTextSafe("cardUserName",
+    currentUser.username);
 
     renderTransactions();
 
@@ -949,51 +1017,54 @@ let accountVisible = false;
 
 function toggleAccountNumber(){
 
+    if(!requireAuth()) return;
+
     accountVisible = !accountVisible;
 
-    document.getElementById(
-        "maskedAccount"
-    ).innerHTML =
-
+    setTextSafe("maskedAccount",
     accountVisible
-
-    ?
-
-    currentUser.accountNumber
-
-    :
-
-    "XXXXXX4521";
+    ? String(currentUser.accountNumber)
+    : "XXXXXX4521");
 
 }
 
 /* ================= TRANSFER ================= */
 
-function transferMoney(){
+async function transferMoney(){
 
-    let amount =
+    if(!requireAuth()) return;
+
+    var amount =
     Number(
         document.getElementById(
             "transferAmount"
         ).value
     );
 
-    let receiver =
+    var receiver =
     document.getElementById(
         "receiver"
-    ).value;
+    ).value.trim();
 
-    let pin =
+    var pin =
     document.getElementById(
         "transferPin"
     ).value;
 
-    let type =
+    var type =
     document.getElementById(
         "transferType"
     ).value;
 
-    if(pin !== currentUser.pin){
+    if(!receiver){
+        return alert("Please enter beneficiary name");
+    }
+
+    if(!validateAmount(amount)) return;
+
+    var hashedPin = await hashValue(pin);
+
+    if(hashedPin !== currentUser.pin){
 
         return alert("Incorrect PIN");
 
@@ -1008,8 +1079,8 @@ function transferMoney(){
     currentUser.balance -= amount;
 
     currentUser.transactions.unshift(
-        `${type} Transfer of ₹${amount}
-        to ${receiver}`
+        escapeHTML(type) + " Transfer of \u20B9" + amount +
+        " to " + escapeHTML(receiver)
     );
 
     updateUI();
@@ -1022,26 +1093,36 @@ function transferMoney(){
 
 function addBeneficiary(){
 
-    let name =
+    if(!requireAuth()) return;
+
+    var name =
     document.getElementById(
         "beneficiaryName"
-    ).value;
+    ).value.trim();
 
-    let account =
+    var account =
     document.getElementById(
         "beneficiaryAccount"
-    ).value;
+    ).value.trim();
 
-    let ifsc =
+    var ifsc =
     document.getElementById(
         "beneficiaryIfsc"
-    ).value;
+    ).value.trim();
+
+    if(!name || !account || !ifsc){
+        return alert("All beneficiary fields are required");
+    }
+
+    if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)){
+        return alert("Invalid IFSC code format");
+    }
 
     currentUser.beneficiaries.push({
 
-        name,
-        account,
-        ifsc
+        name: escapeHTML(name),
+        account: escapeHTML(account),
+        ifsc: escapeHTML(ifsc)
 
     });
 
@@ -1053,26 +1134,22 @@ function addBeneficiary(){
 
 function renderBeneficiaries(){
 
-    let list =
+    var list =
     document.getElementById(
         "beneficiaryList"
     );
 
     list.innerHTML = "";
 
-    currentUser.beneficiaries.forEach(b => {
+    currentUser.beneficiaries.forEach(function(b){
 
-        list.innerHTML += `
-
-        <div class="transaction">
-
-        ${b.name} |
-        ${b.account} |
-        ${b.ifsc}
-
-        </div>
-
-        `;
+        var div = document.createElement("div");
+        div.className = "transaction";
+        div.textContent =
+            b.name + " | " +
+            b.account + " | " +
+            b.ifsc;
+        list.appendChild(div);
 
     });
 
@@ -1082,24 +1159,19 @@ function renderBeneficiaries(){
 
 function renderTransactions(){
 
-    let list =
+    var list =
     document.getElementById(
         "transactionList"
     );
 
     list.innerHTML = "";
 
-    currentUser.transactions.forEach(t => {
+    currentUser.transactions.forEach(function(t){
 
-        list.innerHTML += `
-
-        <div class="transaction">
-
-        ${t}
-
-        </div>
-
-        `;
+        var div = document.createElement("div");
+        div.className = "transaction";
+        div.textContent = t;
+        list.appendChild(div);
 
     });
 
@@ -1107,43 +1179,57 @@ function renderTransactions(){
 
 /* ================= BILL PAYMENT ================= */
 
-function payBill(){
+async function payBill(){
 
-    let type =
+    if(!requireAuth()) return;
+
+    var type =
     document.getElementById(
         "billType"
     ).value;
 
-    let customerId =
+    var customerId =
     document.getElementById(
         "billCustomerId"
-    ).value;
+    ).value.trim();
 
-    let amount =
+    var amount =
     Number(
         document.getElementById(
             "billAmount"
         ).value
     );
 
-    let pin =
+    var pin =
     document.getElementById(
         "billPin"
     ).value;
 
-    if(pin !== currentUser.pin){
+    if(!customerId){
+        return alert("Please enter customer ID / bill number");
+    }
+
+    if(!validateAmount(amount)) return;
+
+    var hashedPin = await hashValue(pin);
+
+    if(hashedPin !== currentUser.pin){
 
         return alert("Incorrect PIN");
+
+    }
+
+    if(amount > currentUser.balance){
+
+        return alert("Insufficient Balance");
 
     }
 
     currentUser.balance -= amount;
 
     currentUser.transactions.unshift(
-
-        `${type} Paid ₹${amount}
-        | Bill ID : ${customerId}`
-
+        escapeHTML(type) + " Paid \u20B9" + amount +
+        " | Bill ID : " + escapeHTML(customerId)
     );
 
     updateUI();
@@ -1156,58 +1242,73 @@ function payBill(){
 
 function generateQR(){
 
-    document.getElementById(
-        "generatedQR"
-    ).innerHTML =
+    if(!requireAuth()) return;
 
-    `
+    var container = document.getElementById("generatedQR");
+    container.innerHTML = "";
 
-    <img
-    src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${currentUser.username}"
-    width="180">
+    var img = document.createElement("img");
+    img.src = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" +
+        encodeURIComponent(currentUser.username);
+    img.width = 180;
+    img.alt = "QR Code";
+    container.appendChild(img);
 
-    <p style="margin-top:10px;">
-    Scan To Pay ${currentUser.username}
-    </p>
-
-    `;
+    var p = document.createElement("p");
+    p.style.marginTop = "10px";
+    p.textContent = "Scan To Pay " + currentUser.username;
+    container.appendChild(p);
 
 }
 
 /* ================= UPI ================= */
 
-function upiPayment(){
+async function upiPayment(){
 
-    let upi =
+    if(!requireAuth()) return;
+
+    var upi =
     document.getElementById(
         "upiId"
-    ).value;
+    ).value.trim();
 
-    let amount =
+    var amount =
     Number(
         document.getElementById(
             "upiAmount"
         ).value
     );
 
-    let pin =
+    var pin =
     document.getElementById(
         "upiPin"
     ).value;
 
-    if(pin !== currentUser.pin){
+    if(!upi){
+        return alert("Please enter a UPI ID");
+    }
+
+    if(!validateAmount(amount)) return;
+
+    var hashedPin = await hashValue(pin);
+
+    if(hashedPin !== currentUser.pin){
 
         return alert("Incorrect PIN");
+
+    }
+
+    if(amount > currentUser.balance){
+
+        return alert("Insufficient Balance");
 
     }
 
     currentUser.balance -= amount;
 
     currentUser.transactions.unshift(
-
-        `UPI Payment ₹${amount}
-        to ${upi}`
-
+        "UPI Payment \u20B9" + amount +
+        " to " + escapeHTML(upi)
     );
 
     updateUI();
@@ -1220,34 +1321,34 @@ function upiPayment(){
 
 function createFD(){
 
-    let amount =
+    if(!requireAuth()) return;
+
+    var amount =
     Number(
         document.getElementById(
             "fdAmount"
         ).value
     );
 
-    let years =
+    var years =
     Number(
         document.getElementById(
             "fdYears"
         ).value
     );
 
-    let maturity =
+    if(!validateAmount(amount)) return;
+
+    var maturity =
     amount +
     (amount * 0.07 * years);
 
     currentUser.transactions.unshift(
-        `FD Created ₹${amount}`
+        "FD Created \u20B9" + amount
     );
 
-    document.getElementById(
-        "fdResult"
-    ).innerHTML =
-
-    `Maturity Amount :
-    ₹${maturity.toFixed(2)}`;
+    setTextSafe("fdResult",
+    "Maturity Amount : \u20B9" + maturity.toFixed(2));
 
     updateUI();
 
@@ -1257,21 +1358,23 @@ function createFD(){
 
 function checkLoanEligibility(){
 
-    let salary =
+    if(!requireAuth()) return;
+
+    var salary =
     Number(
         document.getElementById(
             "salary"
         ).value
     );
 
-    let credit =
+    var credit =
     Number(
         document.getElementById(
             "creditScore"
         ).value
     );
 
-    let existing =
+    var existing =
     Number(
         document.getElementById(
             "existingLoan"
@@ -1288,26 +1391,22 @@ function checkLoanEligibility(){
 
     ){
 
-        document.getElementById(
-            "loanResult"
-        ).innerHTML =
-
-        "Eligible For Loan";
+        setTextSafe("loanResult",
+        "Eligible For Loan");
 
     }
     else{
 
-        document.getElementById(
-            "loanResult"
-        ).innerHTML =
-
-        "Not Eligible";
+        setTextSafe("loanResult",
+        "Not Eligible");
 
     }
 
 }
 
 function applyLoan(){
+
+    if(!requireAuth()) return;
 
     currentUser.transactions.unshift(
         "Loan Application Submitted"
@@ -1325,51 +1424,73 @@ let blocked = false;
 
 function toggleCard(){
 
+    if(!requireAuth()) return;
+
     blocked = !blocked;
 
-    document.getElementById(
-        "cardStatus"
-    ).innerHTML =
-
-    `Card Status :
-    ${blocked ? "Blocked" : "Active"}`;
+    setTextSafe("cardStatus",
+    "Card Status : " +
+    (blocked ? "Blocked" : "Active"));
 
 }
 
 function generateVirtualCard(){
 
+    if(!requireAuth()) return;
+
+    var seg1 = Math.floor(1000 + Math.random()*9000);
+    var seg2 = Math.floor(1000 + Math.random()*9000);
+    var seg3 = Math.floor(1000 + Math.random()*9000);
+    var seg4 = Math.floor(1000 + Math.random()*9000);
+
     alert(
-        "Virtual Card Generated\n\n4587 2211 9876 1234"
+        "Virtual Card Generated\n\n" +
+        seg1 + " " + seg2 + " " + seg3 + " " + seg4
     );
 
 }
 
 function setLimit(){
 
-    let limit =
+    if(!requireAuth()) return;
+
+    var limit =
     prompt("Enter ATM Limit");
 
+    var parsed = Number(limit);
+    if(!limit || isNaN(parsed) || parsed <= 0){
+        return alert("Please enter a valid limit");
+    }
+
     alert(
-        `ATM Limit Set : ₹${limit}`
+        "ATM Limit Set : \u20B9" + parsed
     );
 
 }
 
 /* ================= SECURITY ================= */
 
-function changePassword(){
+async function changePassword(){
 
-    let oldPass =
+    if(!requireAuth()) return;
+
+    var oldPass =
     document.getElementById(
         "oldPassword"
     ).value;
 
-    let newPass =
+    var newPass =
     document.getElementById(
         "newPassword"
     ).value;
 
-    if(oldPass !== currentUser.password){
+    if(!newPass || newPass.length < 6){
+        return alert("New password must be at least 6 characters");
+    }
+
+    var hashedOld = await hashValue(oldPass);
+
+    if(hashedOld !== currentUser.password){
 
         return alert(
             "Incorrect Old Password"
@@ -1377,7 +1498,7 @@ function changePassword(){
 
     }
 
-    currentUser.password = newPass;
+    currentUser.password = await hashValue(newPass);
 
     updateUI();
 
@@ -1385,14 +1506,31 @@ function changePassword(){
 
 }
 
-function changePin(){
+async function changePin(){
 
-    let newPin =
+    if(!requireAuth()) return;
+
+    var oldPin =
+    document.getElementById(
+        "oldPin"
+    ).value;
+
+    var newPin =
     document.getElementById(
         "newPin"
     ).value;
 
-    currentUser.pin = newPin;
+    if(!/^\d{4}$/.test(newPin)){
+        return alert("New PIN must be exactly 4 digits");
+    }
+
+    var hashedOld = await hashValue(oldPin);
+
+    if(hashedOld !== currentUser.pin){
+        return alert("Incorrect Current PIN");
+    }
+
+    currentUser.pin = await hashValue(newPin);
 
     updateUI();
 
@@ -1403,6 +1541,8 @@ function changePin(){
 /* ================= LOGOUT ================= */
 
 function logout(){
+
+    currentUser = null;
 
     location.reload();
 
