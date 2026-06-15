@@ -332,3 +332,30 @@ function logout(){
   location.reload();
 
 }
+
+
+// EXPORTS FOR TESTING
+
+if(typeof module !== "undefined" && module.exports){
+    module.exports = {
+        getState: function(){ return { users, currentUser }; },
+        setState: function(state){
+            if(state.users !== undefined) users = state.users;
+            if(state.currentUser !== undefined) currentUser = state.currentUser;
+        },
+        showLogin,
+        showRegister,
+        registerUser,
+        loginUser,
+        loadDashboard,
+        updateUI,
+        saveUsers,
+        verifyPin,
+        viewBalance,
+        depositMoney,
+        withdrawMoney,
+        transferMoney,
+        showSection,
+        logout
+    };
+}
