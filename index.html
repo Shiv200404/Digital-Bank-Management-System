@@ -781,8 +781,14 @@ Change PIN
 
 /* ================= DATABASE ================= */
 
-let users =
-JSON.parse(localStorage.getItem("users")) || [];
+let users;
+try {
+    users = JSON.parse(localStorage.getItem("users")) || [];
+} catch(e) {
+    console.error("Corrupted user data in localStorage, resetting.", e);
+    users = [];
+    localStorage.removeItem("users");
+}
 
 let currentUser = null;
 
@@ -807,13 +813,19 @@ function toggleAuth(){
 function register(){
 
     let username =
-    document.getElementById("username").value;
+    document.getElementById("username").value.trim();
 
     let password =
     document.getElementById("password").value;
 
     let pin =
     document.getElementById("pin").value;
+
+    if(!username || !password){
+
+        return alert("Username and Password are required");
+
+    }
 
     if(loginMode){
 
@@ -834,6 +846,18 @@ function register(){
 
     }
     else{
+
+        if(!pin || pin.length !== 4 || !/^\d{4}$/.test(pin)){
+
+            return alert("PIN must be exactly 4 digits");
+
+        }
+
+        if(users.find(u => u.username === username)){
+
+            return alert("Username already exists");
+
+        }
 
         let user = {
 
@@ -981,7 +1005,7 @@ function transferMoney(){
     let receiver =
     document.getElementById(
         "receiver"
-    ).value;
+    ).value.trim();
 
     let pin =
     document.getElementById(
@@ -992,6 +1016,24 @@ function transferMoney(){
     document.getElementById(
         "transferType"
     ).value;
+
+    if(!receiver){
+
+        return alert("Beneficiary Name is required");
+
+    }
+
+    if(!amount || amount <= 0){
+
+        return alert("Enter a valid amount greater than 0");
+
+    }
+
+    if(!pin){
+
+        return alert("PIN is required");
+
+    }
 
     if(pin !== currentUser.pin){
 
@@ -1025,17 +1067,23 @@ function addBeneficiary(){
     let name =
     document.getElementById(
         "beneficiaryName"
-    ).value;
+    ).value.trim();
 
     let account =
     document.getElementById(
         "beneficiaryAccount"
-    ).value;
+    ).value.trim();
 
     let ifsc =
     document.getElementById(
         "beneficiaryIfsc"
-    ).value;
+    ).value.trim();
+
+    if(!name || !account || !ifsc){
+
+        return alert("All beneficiary fields are required");
+
+    }
 
     currentUser.beneficiaries.push({
 
@@ -1117,7 +1165,7 @@ function payBill(){
     let customerId =
     document.getElementById(
         "billCustomerId"
-    ).value;
+    ).value.trim();
 
     let amount =
     Number(
@@ -1131,9 +1179,33 @@ function payBill(){
         "billPin"
     ).value;
 
+    if(!customerId){
+
+        return alert("Customer ID / Bill Number is required");
+
+    }
+
+    if(!amount || amount <= 0){
+
+        return alert("Enter a valid amount greater than 0");
+
+    }
+
+    if(!pin){
+
+        return alert("PIN is required");
+
+    }
+
     if(pin !== currentUser.pin){
 
         return alert("Incorrect PIN");
+
+    }
+
+    if(amount > currentUser.balance){
+
+        return alert("Insufficient Balance");
 
     }
 
@@ -1181,7 +1253,7 @@ function upiPayment(){
     let upi =
     document.getElementById(
         "upiId"
-    ).value;
+    ).value.trim();
 
     let amount =
     Number(
@@ -1195,9 +1267,33 @@ function upiPayment(){
         "upiPin"
     ).value;
 
+    if(!upi){
+
+        return alert("UPI ID is required");
+
+    }
+
+    if(!amount || amount <= 0){
+
+        return alert("Enter a valid amount greater than 0");
+
+    }
+
+    if(!pin){
+
+        return alert("PIN is required");
+
+    }
+
     if(pin !== currentUser.pin){
 
         return alert("Incorrect PIN");
+
+    }
+
+    if(amount > currentUser.balance){
+
+        return alert("Insufficient Balance");
 
     }
 
@@ -1233,6 +1329,18 @@ function createFD(){
             "fdYears"
         ).value
     );
+
+    if(!amount || amount <= 0){
+
+        return alert("Enter a valid FD amount greater than 0");
+
+    }
+
+    if(amount > currentUser.balance){
+
+        return alert("Insufficient Balance for FD");
+
+    }
 
     let maturity =
     amount +
@@ -1349,8 +1457,22 @@ function setLimit(){
     let limit =
     prompt("Enter ATM Limit");
 
+    if(limit === null){
+
+        return;
+
+    }
+
+    let numLimit = Number(limit);
+
+    if(!limit.trim() || isNaN(numLimit) || numLimit <= 0){
+
+        return alert("Enter a valid ATM limit greater than 0");
+
+    }
+
     alert(
-        `ATM Limit Set : ₹${limit}`
+        `ATM Limit Set : ₹${numLimit}`
     );
 
 }
@@ -1369,11 +1491,23 @@ function changePassword(){
         "newPassword"
     ).value;
 
+    if(!oldPass || !newPass){
+
+        return alert("Both old and new password are required");
+
+    }
+
     if(oldPass !== currentUser.password){
 
         return alert(
             "Incorrect Old Password"
         );
+
+    }
+
+    if(newPass.length < 4){
+
+        return alert("New password must be at least 4 characters");
 
     }
 
@@ -1387,10 +1521,25 @@ function changePassword(){
 
 function changePin(){
 
+    let oldPin =
+    prompt("Enter your current PIN to verify");
+
+    if(!oldPin || oldPin !== currentUser.pin){
+
+        return alert("Incorrect current PIN");
+
+    }
+
     let newPin =
     document.getElementById(
         "newPin"
     ).value;
+
+    if(!newPin || newPin.length !== 4 || !/^\d{4}$/.test(newPin)){
+
+        return alert("New PIN must be exactly 4 digits");
+
+    }
 
     currentUser.pin = newPin;
 

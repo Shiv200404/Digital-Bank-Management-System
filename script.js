@@ -1,6 +1,13 @@
 // USERS STORAGE
 
-let users = JSON.parse(localStorage.getItem("users")) || [];
+let users;
+try {
+  users = JSON.parse(localStorage.getItem("users")) || [];
+} catch(e) {
+  console.error("Corrupted user data in localStorage, resetting.", e);
+  users = [];
+  localStorage.removeItem("users");
+}
 
 let currentUser = null;
 
@@ -29,7 +36,7 @@ function showRegister(){
 function registerUser(){
 
   let username =
-  document.getElementById("registerUsername").value;
+  document.getElementById("registerUsername").value.trim();
 
   let password =
   document.getElementById("registerPassword").value;
@@ -37,9 +44,21 @@ function registerUser(){
   let pin =
   document.getElementById("registerPin").value;
 
-  if(pin.length !== 4){
+  if(!username || !password){
 
-    return alert("PIN must be 4 digits");
+    return alert("Username and Password are required");
+
+  }
+
+  if(!pin || pin.length !== 4 || !/^\d{4}$/.test(pin)){
+
+    return alert("PIN must be exactly 4 digits");
+
+  }
+
+  if(users.find(u => u.username === username)){
+
+    return alert("Username already exists");
 
   }
 
@@ -71,10 +90,16 @@ function registerUser(){
 function loginUser(){
 
   let username =
-  document.getElementById("loginUsername").value;
+  document.getElementById("loginUsername").value.trim();
 
   let password =
   document.getElementById("loginPassword").value;
+
+  if(!username || !password){
+
+    return alert("Username and Password are required");
+
+  }
 
   let foundUser = users.find(user =>
 
@@ -212,6 +237,18 @@ function depositMoney(){
   let pin =
   document.getElementById("depositPin").value;
 
+  if(!amount || amount <= 0){
+
+    return alert("Enter a valid amount greater than 0");
+
+  }
+
+  if(!pin){
+
+    return alert("PIN is required");
+
+  }
+
   if(!verifyPin(pin)){
 
     return alert("Incorrect PIN");
@@ -240,6 +277,18 @@ function withdrawMoney(){
 
   let pin =
   document.getElementById("withdrawPin").value;
+
+  if(!amount || amount <= 0){
+
+    return alert("Enter a valid amount greater than 0");
+
+  }
+
+  if(!pin){
+
+    return alert("PIN is required");
+
+  }
 
   if(!verifyPin(pin)){
 
@@ -271,13 +320,31 @@ function withdrawMoney(){
 function transferMoney(){
 
   let receiver =
-  document.getElementById("receiverName").value;
+  document.getElementById("receiverName").value.trim();
 
   let amount =
   Number(document.getElementById("transferAmount").value);
 
   let pin =
   document.getElementById("transferPin").value;
+
+  if(!receiver){
+
+    return alert("Receiver name is required");
+
+  }
+
+  if(!amount || amount <= 0){
+
+    return alert("Enter a valid amount greater than 0");
+
+  }
+
+  if(!pin){
+
+    return alert("PIN is required");
+
+  }
 
   if(!verifyPin(pin)){
 
